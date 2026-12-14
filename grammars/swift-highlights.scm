@@ -24,6 +24,8 @@
   "deinit"
 ] @storage.type.function.swift
 
+(macro_declaration "macro" @storage.type.function.swift)
+
 [
   (visibility_modifier)
   (member_modifier)
@@ -89,6 +91,10 @@
 ] @keyword.control.swift
 
 (unsafe_expression "unsafe" @keyword.control.swift)
+(type_parameter_pack "each" @keyword.control.swift)
+(value_parameter_pack "each" @keyword.control.swift)
+(discard_statement "discard" @keyword.control.swift)
+(consume_expression ["consume" "copy"] @keyword.control.swift)
 
 ["sending" "isolated" "borrowing" "consuming"] @storage.modifier.swift
 
@@ -98,6 +104,8 @@
   "class"
   "typealias"
 ] @storage.type.swift
+
+(class_declaration declaration_kind: "actor" @storage.type.swift)
 
 [
   "async"

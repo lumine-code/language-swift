@@ -20,6 +20,44 @@ describe("Swift 6 concurrency and strict memory safety syntax", () => {
     }
   });
 
+  it("highlights contextual keywords only in their Swift roles", async () => {
+    const declarations = [
+      "actor Counter {}",
+      'macro stringify<T>(_ value: T) -> (T, String) = #externalMacro(module: "M", type: "S")',
+      "func pack<each T>(_ value: repeat each T) where repeat each T: Equatable {",
+      "    repeat print(each value)",
+      "}",
+      "struct Handle: ~Copyable { consuming func close() { discard self } }",
+      "func move(_ value: [Int]) -> [Int] { let copied = copy value; return consume value }",
+    ].join("\n");
+    const identifiers = "\nlet each = 1\nlet actor = 2\n";
+    const source = declarations + identifiers;
+    editor.setText(source);
+    await editor.languageMode.ready;
+    expect(editor.languageMode.tree.rootNode.hasError).toBe(false);
+
+    const expectedScopes = {
+      actor: "storage.type.swift",
+      macro: "storage.type.function.swift",
+      each: "keyword.control.swift",
+      discard: "keyword.control.swift",
+      consume: "keyword.control.swift",
+      copy: "keyword.control.swift",
+    };
+    const buffer = editor.getBuffer();
+    for (const match of source.matchAll(/\b(actor|macro|each|discard|consume|copy)\b/g)) {
+      const position = buffer.positionForCharacterIndex(match.index);
+      const scopes = editor.scopeDescriptorForBufferPosition(position).getScopesArray();
+      const keywordScope = expectedScopes[match[0]];
+      if (match.index < declarations.length) {
+        expect(scopes).withContext(match[0]).toContain(keywordScope);
+      } else {
+        expect(scopes).withContext(match[0]).toContain("variable.other.swift");
+        expect(scopes).withContext(match[0]).not.toContain(keywordScope);
+      }
+    }
+  });
+
   it("keeps multiline regex literals valid with CRLF line endings", async () => {
     editor.setText("let pattern = #/\r\n    [A-Z]+\r\n    /#\r\n");
     await editor.languageMode.ready;

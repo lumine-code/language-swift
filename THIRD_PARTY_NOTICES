@@ -129,6 +129,7 @@ Additional source revisions: fa5c5b503a9a4bba67726510c845c4d846571216 and 5ecda5
 
 Additional source revision: a1d4a7b80260bf960f9e25198cddecbe5e6c46aa (Swift binary, call, cast and prefix precedence; original corpus expectations retained, alongside local portable scanner, CRLF and empty tuple fixes).
 Additional source revision: fef1236022ccde2d2bc5c32d4db8947c87a7f848 (multiple patterns and individual guards in a single catch clause).
+Additional source revision: 787df7fc0a46f5406cc2fce422f21b921e4332c8 (contextual keyword highlight queries).
 
 Original file: LICENSE
 
