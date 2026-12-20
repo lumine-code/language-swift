@@ -14,7 +14,7 @@
     // line before trusting it — `gh api repos/OWNER/REPO/compare/<ref>...HEAD`
     // reporting `diverged` or a nonzero `behind` means it is not.
     "parserSource": "github:lumine-code/tree-sitter-swift#d576111dea8c21b85d2b6ba9e31c4c4269222db0",
-    "wasmBuildTool": "tree-sitter-cli#v0.27.2",
+    "wasmBuildTool": "tree-sitter-cli#v0.27.3",
     "grammar": "swift.wasm",
     "highlightsQuery": "swift-highlights.scm",
     "indentsQuery": "swift-indents.scm",
