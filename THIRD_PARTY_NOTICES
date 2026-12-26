@@ -25,6 +25,9 @@ Parser source: github:lumine-code/tree-sitter-swift#d576111dea8c21b85d2b6ba9e31c
 Resolved commit: d576111dea8c21b85d2b6ba9e31c4c4269222db0
 Additional source revision: 787df7fc0a46f5406cc2fce422f21b921e4332c8 (contextual keyword highlight queries).
 
+Parser source: github:lumine-code/tree-sitter-swift#968f762097b555eda67b038ac2afb9b53f351e29
+Resolved commit: 968f762097b555eda67b038ac2afb9b53f351e29
+
 Original file: LICENSE
 
 MIT License

@@ -1,4 +1,4 @@
-describe("Swift 6 concurrency and strict memory safety syntax", () => {
+describe("Swift parser syntax", () => {
   let editor;
 
   beforeEach(async () => {
@@ -64,6 +64,64 @@ describe("Swift 6 concurrency and strict memory safety syntax", () => {
     const root = editor.languageMode.tree.rootNode;
     expect(root.hasError).toBe(false);
     expect(root.descendantsOfType("regex_literal").length).toBe(1);
+  });
+
+  it("keeps bare effects and generic initializers inside their conditions", async () => {
+    editor.setText(
+      [
+        "func update() async throws {",
+        "  if let item = try? await task { use(item) }",
+        "  if let item = try? Box<Int>(input) { use(item) }",
+        "  switch await state { default: break }",
+        "}",
+      ].join("\n"),
+    );
+    await editor.languageMode.ready;
+    const root = editor.languageMode.tree.rootNode;
+    expect(root.hasError).toBe(false);
+    const conditions = root.descendantsOfType("try_expression");
+    expect(conditions.map((expression) => expression.childForFieldName("expr").type)).toEqual([
+      "await_expression",
+      "constructor_expression",
+    ]);
+    const [switchStatement] = root.descendantsOfType("switch_statement");
+    expect(switchStatement.childForFieldName("expr").text).toBe("await state");
+  });
+
+  it("keeps bracketed statements on their own lines after conditions and member access", async () => {
+    editor.setText(
+      [
+        "if ready() { finish() }",
+        "[1].forEach { log($0) }",
+        "let value = object.member",
+        "(first ?? second).run()",
+      ].join("\n"),
+    );
+    await editor.languageMode.ready;
+    const root = editor.languageMode.tree.rootNode;
+    expect(root.hasError).toBe(false);
+    expect(root.namedChildren.map((node) => node.type)).toEqual([
+      "if_statement",
+      "call_expression",
+      "property_declaration",
+      "call_expression",
+    ]);
+    expect(root.namedChildren[2].childForFieldName("value").text).toBe("object.member");
+  });
+
+  it("accepts type aliases and associated types constrained by a where clause", async () => {
+    editor.setText(
+      [
+        "typealias Lookup<T> = List<T> where T: Equatable",
+        "protocol Collection { associatedtype Index = Default where Index: Equatable }",
+      ].join("\n"),
+    );
+    await editor.languageMode.ready;
+    const root = editor.languageMode.tree.rootNode;
+    expect(root.hasError).toBe(false);
+    expect(root.descendantsOfType("type_constraints").map((constraint) => constraint.text)).toEqual(
+      ["where T: Equatable", "where Index: Equatable"],
+    );
   });
 
   for (const statement of ["@MainActor func task() {}\n  weak var item: Object?", "open()"]) {
