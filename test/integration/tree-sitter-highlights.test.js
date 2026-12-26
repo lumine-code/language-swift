@@ -1,8 +1,10 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { Point } = require("lumine");
 
-const HIGHLIGHTS_PATH = path.join(__dirname, "..", "grammars", "swift-highlights.scm");
+const HIGHLIGHTS_PATH = path.join(__dirname, "../..", "grammars", "swift-highlights.scm");
 
 describe("Swift Tree-sitter highlights", () => {
   let editor;
@@ -32,18 +34,18 @@ describe("Swift Tree-sitter highlights", () => {
     const line = editor.lineTextForBufferRow(row);
     let column = -1;
     for (let index = 0; index <= occurrence; index++) column = line.indexOf(text, column + 1);
-    expect(column).not.toBe(-1);
+    assert.notEqual(column, -1);
     return editor.scopeDescriptorForBufferPosition([row, column]).getScopesArray();
   }
 
   it("keeps type arguments scoped with leaf delimiters", async () => {
     await setUp("let value: Box<Type>");
 
-    expect(scopesAt(0, "<")).toContain(
-      "punctuation.definition.type-arguments.begin.bracket.angle.swift",
+    assert.ok(
+      scopesAt(0, "<").includes("punctuation.definition.type-arguments.begin.bracket.angle.swift"),
     );
-    expect(scopesAt(0, ">")).toContain(
-      "punctuation.definition.type-arguments.end.bracket.angle.swift",
+    assert.ok(
+      scopesAt(0, ">").includes("punctuation.definition.type-arguments.end.bracket.angle.swift"),
     );
   });
 
@@ -54,25 +56,32 @@ let multiline = """
 """`);
 
     for (const occurrence of [0, 1]) {
-      expect(scopesAt(0, "\\(", occurrence)).toContain("punctuation.section.embedded.begin.swift");
-      expect(scopesAt(0, ")", occurrence)).toContain("punctuation.section.embedded.end.swift");
-      expect(scopesAt(2, "\\(", occurrence)).toContain("punctuation.section.embedded.begin.swift");
-      expect(scopesAt(2, ")", occurrence)).toContain("punctuation.section.embedded.end.swift");
+      assert.ok(
+        scopesAt(0, "\\(", occurrence).includes("punctuation.section.embedded.begin.swift"),
+      );
+      assert.ok(scopesAt(0, ")", occurrence).includes("punctuation.section.embedded.end.swift"));
+      assert.ok(
+        scopesAt(2, "\\(", occurrence).includes("punctuation.section.embedded.begin.swift"),
+      );
+      assert.ok(scopesAt(2, ")", occurrence).includes("punctuation.section.embedded.end.swift"));
     }
 
     const delimiters = (await rawCaptures(0, 4)).filter((capture) =>
       capture.name.startsWith("punctuation.section.embedded."),
     );
-    expect(delimiters.map((capture) => capture.name)).toEqual([
-      "punctuation.section.embedded.begin.swift",
-      "punctuation.section.embedded.end.swift",
-      "punctuation.section.embedded.begin.swift",
-      "punctuation.section.embedded.end.swift",
-      "punctuation.section.embedded.begin.swift",
-      "punctuation.section.embedded.end.swift",
-      "punctuation.section.embedded.begin.swift",
-      "punctuation.section.embedded.end.swift",
-    ]);
+    assert.deepEqual(
+      delimiters.map((capture) => capture.name),
+      [
+        "punctuation.section.embedded.begin.swift",
+        "punctuation.section.embedded.end.swift",
+        "punctuation.section.embedded.begin.swift",
+        "punctuation.section.embedded.end.swift",
+        "punctuation.section.embedded.begin.swift",
+        "punctuation.section.embedded.end.swift",
+        "punctuation.section.embedded.begin.swift",
+        "punctuation.section.embedded.end.swift",
+      ],
+    );
   });
 
   it("keeps a large type-argument parent leaf-rooted and tile captures local", async () => {
@@ -84,17 +93,18 @@ let multiline = """
     await setUp(lines.join("\r\n"));
 
     const captures = await rawCaptures(3000, 3006);
-    expect(captures.length).toBeLessThanOrEqual(16);
-    expect(
+    assert.ok(captures.length <= 16);
+    assert.equal(
       captures.every(
         (capture) =>
           capture.node.startPosition.row >= 3000 && capture.node.startPosition.row < 3006,
       ),
-    ).toBe(true);
+      true,
+    );
 
     const query = fs.readFileSync(HIGHLIGHTS_PATH, "utf8");
-    expect(query).toContain("(#is? test.childOfType type_arguments)");
-    expect(query).not.toMatch(/\(type_arguments\s+"[<>]"/);
+    assert.ok(query.includes("(#is? test.childOfType type_arguments)"));
+    assert.doesNotMatch(query, /\(type_arguments\s+"[<>]"/);
   });
 
   it("keeps a 6000-row interpolated string bounded to the requested tile", async () => {
@@ -104,24 +114,25 @@ let multiline = """
     await setUp(lines.join("\r\n"));
 
     const captures = await rawCaptures(3000, 3006);
-    expect(captures.length).toBeLessThanOrEqual(64);
+    assert.ok(captures.length <= 64);
     const delimiters = captures.filter((capture) =>
       capture.name.startsWith("punctuation.section.embedded."),
     );
-    expect(delimiters.length).toBe(12);
-    expect(
+    assert.equal(delimiters.length, 12);
+    assert.equal(
       delimiters.every(
         (capture) =>
           capture.node.startPosition.row >= 3000 && capture.node.startPosition.row < 3006,
       ),
-    ).toBe(true);
+      true,
+    );
 
     const query = fs.readFileSync(HIGHLIGHTS_PATH, "utf8");
-    expect(query).not.toMatch(/\((?:line_string_literal|multi_line_string_literal)\s+"\\\\\("/);
-    expect(query).toContain(
-      '(#is? test.childOfType "line_string_literal multi_line_string_literal")',
+    assert.doesNotMatch(query, /\((?:line_string_literal|multi_line_string_literal)\s+"\\\\\("/);
+    assert.ok(
+      query.includes('(#is? test.childOfType "line_string_literal multi_line_string_literal")'),
     );
-    expect(query).toContain('(#is? test.typeAt "nextSibling interpolated_expression )")');
-    expect(query).toContain('(#is? test.typeAt "previousSibling interpolated_expression")');
+    assert.ok(query.includes('(#is? test.typeAt "nextSibling interpolated_expression )")'));
+    assert.ok(query.includes('(#is? test.typeAt "previousSibling interpolated_expression")'));
   });
 });

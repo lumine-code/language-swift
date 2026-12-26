@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Swift empty tuple expressions", () => {
   const cases = [
     ["result success", "func unit() { completion(.success(())) }\n", 1, 1],
@@ -23,32 +25,33 @@ describe("Swift empty tuple expressions", () => {
 
   function check(source, tupleCount, emptyCount) {
     const root = rootNode();
-    expect(root.hasError).toBe(false);
-    expect(root.text).toBe(source);
+    assert.equal(root.hasError, false);
+    assert.equal(root.text, source);
     const tuples = root.descendantsOfType("tuple_expression");
-    expect(tuples.length).toBe(tupleCount);
-    expect(
+    assert.equal(tuples.length, tupleCount);
+    assert.equal(
       tuples.filter(
         (tuple) => tuple.namedChildCount === 0 && tuple.childForFieldName("value") === null,
       ).length,
-    ).toBe(emptyCount);
+      emptyCount,
+    );
     return root.toString();
   }
 
   for (const [name, source, tupleCount, emptyCount] of cases) {
     it(name + " through incremental edits and undo", async () => {
       editor.setText(source);
-      expect(await editor.whenGrammarSettled()).toBe(true);
+      assert.equal(await editor.whenGrammarSettled(), true);
       const original = check(source, tupleCount, emptyCount);
       editor.getBuffer().clearUndoStack();
       const suffix = "let upstreamTail = 99\n";
       editor.getBuffer().append(suffix);
-      expect(await editor.whenGrammarSettled()).toBe(true);
+      assert.equal(await editor.whenGrammarSettled(), true);
       check(source + suffix, tupleCount, emptyCount);
       editor.undo();
-      expect(await editor.whenGrammarSettled()).toBe(true);
-      expect(editor.getText()).toBe(source);
-      expect(check(source, tupleCount, emptyCount)).toBe(original);
+      assert.equal(await editor.whenGrammarSettled(), true);
+      assert.equal(editor.getText(), source);
+      assert.equal(check(source, tupleCount, emptyCount), original);
     });
   }
 });

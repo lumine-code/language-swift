@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Swift parser syntax", () => {
   let editor;
 
@@ -12,10 +14,13 @@ describe("Swift parser syntax", () => {
   it("parses and highlights sending parameters and return values", async () => {
     editor.setText("func transfer(_ value: sending Object) -> sending Object { value }\n");
     await editor.languageMode.ready;
-    expect(editor.languageMode.tree.rootNode.hasError).toBe(false);
+    assert.equal(editor.languageMode.tree.rootNode.hasError, false);
     for (const column of [23, 42]) {
-      expect(editor.scopeDescriptorForBufferPosition([0, column]).getScopesArray()).toContain(
-        "storage.modifier.swift",
+      assert.ok(
+        editor
+          .scopeDescriptorForBufferPosition([0, column])
+          .getScopesArray()
+          .includes("storage.modifier.swift"),
       );
     }
   });
@@ -34,7 +39,7 @@ describe("Swift parser syntax", () => {
     const source = declarations + identifiers;
     editor.setText(source);
     await editor.languageMode.ready;
-    expect(editor.languageMode.tree.rootNode.hasError).toBe(false);
+    assert.equal(editor.languageMode.tree.rootNode.hasError, false);
 
     const expectedScopes = {
       actor: "storage.type.swift",
@@ -50,10 +55,10 @@ describe("Swift parser syntax", () => {
       const scopes = editor.scopeDescriptorForBufferPosition(position).getScopesArray();
       const keywordScope = expectedScopes[match[0]];
       if (match.index < declarations.length) {
-        expect(scopes).withContext(match[0]).toContain(keywordScope);
+        assert.ok(scopes.includes(keywordScope), match[0]);
       } else {
-        expect(scopes).withContext(match[0]).toContain("variable.other.swift");
-        expect(scopes).withContext(match[0]).not.toContain(keywordScope);
+        assert.ok(scopes.includes("variable.other.swift"), match[0]);
+        assert.ok(!scopes.includes(keywordScope), match[0]);
       }
     }
   });
@@ -62,8 +67,8 @@ describe("Swift parser syntax", () => {
     editor.setText("let pattern = #/\r\n    [A-Z]+\r\n    /#\r\n");
     await editor.languageMode.ready;
     const root = editor.languageMode.tree.rootNode;
-    expect(root.hasError).toBe(false);
-    expect(root.descendantsOfType("regex_literal").length).toBe(1);
+    assert.equal(root.hasError, false);
+    assert.equal(root.descendantsOfType("regex_literal").length, 1);
   });
 
   it("keeps bare effects and generic initializers inside their conditions", async () => {
@@ -78,14 +83,14 @@ describe("Swift parser syntax", () => {
     );
     await editor.languageMode.ready;
     const root = editor.languageMode.tree.rootNode;
-    expect(root.hasError).toBe(false);
+    assert.equal(root.hasError, false);
     const conditions = root.descendantsOfType("try_expression");
-    expect(conditions.map((expression) => expression.childForFieldName("expr").type)).toEqual([
-      "await_expression",
-      "constructor_expression",
-    ]);
+    assert.deepEqual(
+      conditions.map((expression) => expression.childForFieldName("expr").type),
+      ["await_expression", "constructor_expression"],
+    );
     const [switchStatement] = root.descendantsOfType("switch_statement");
-    expect(switchStatement.childForFieldName("expr").text).toBe("await state");
+    assert.equal(switchStatement.childForFieldName("expr").text, "await state");
   });
 
   it("keeps bracketed statements on their own lines after conditions and member access", async () => {
@@ -99,14 +104,12 @@ describe("Swift parser syntax", () => {
     );
     await editor.languageMode.ready;
     const root = editor.languageMode.tree.rootNode;
-    expect(root.hasError).toBe(false);
-    expect(root.namedChildren.map((node) => node.type)).toEqual([
-      "if_statement",
-      "call_expression",
-      "property_declaration",
-      "call_expression",
-    ]);
-    expect(root.namedChildren[2].childForFieldName("value").text).toBe("object.member");
+    assert.equal(root.hasError, false);
+    assert.deepEqual(
+      root.namedChildren.map((node) => node.type),
+      ["if_statement", "call_expression", "property_declaration", "call_expression"],
+    );
+    assert.equal(root.namedChildren[2].childForFieldName("value").text, "object.member");
   });
 
   it("accepts type aliases and associated types constrained by a where clause", async () => {
@@ -118,8 +121,9 @@ describe("Swift parser syntax", () => {
     );
     await editor.languageMode.ready;
     const root = editor.languageMode.tree.rootNode;
-    expect(root.hasError).toBe(false);
-    expect(root.descendantsOfType("type_constraints").map((constraint) => constraint.text)).toEqual(
+    assert.equal(root.hasError, false);
+    assert.deepEqual(
+      root.descendantsOfType("type_constraints").map((constraint) => constraint.text),
       ["where T: Equatable", "where Index: Equatable"],
     );
   });
@@ -128,10 +132,10 @@ describe("Swift parser syntax", () => {
     it(`accepts later switch-case statements starting with ${statement.split(" ")[0]}`, async () => {
       editor.setText(`switch value {\ncase 0:\n  run()\n  ${statement}\ndefault: break\n}\n`);
       await editor.languageMode.ready;
-      expect(editor.languageMode.tree.rootNode.hasError).toBe(false);
+      assert.equal(editor.languageMode.tree.rootNode.hasError, false);
       editor.getBuffer().append("let after = 1\n");
       await editor.languageMode.atTransactionEnd();
-      expect(editor.languageMode.tree.rootNode.hasError).toBe(false);
+      assert.equal(editor.languageMode.tree.rootNode.hasError, false);
     });
   }
 });

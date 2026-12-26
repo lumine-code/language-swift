@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const path = require("path");
 
 // Asserts the scopes the grammar actually produces, using the fixture beside
@@ -13,7 +15,7 @@ describe("Swift Tree-sitter grammar", () => {
   });
 
   it("tokenizes the fixture", async () => {
-    await runGrammarTests(path.join(__dirname, "fixtures", "sample.swift"), /\/\//);
+    await runGrammarTests(path.join(__dirname, "../../spec/fixtures", "sample.swift"), /\/\//);
   });
 
   it("does not fold runs of import declarations", async () => {
@@ -22,6 +24,6 @@ describe("Swift Tree-sitter grammar", () => {
     editor.setGrammar(lumine.grammars.grammarForScopeName("source.swift"));
     await editor.getBuffer().languageMode.ready;
 
-    expect(editor.getBuffer().languageMode.getFoldableRanges()).toEqual([]);
+    assert.deepEqual(editor.getBuffer().languageMode.getFoldableRanges(), []);
   });
 });
